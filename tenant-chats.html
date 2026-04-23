@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Messages</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: url('https://images.unsplash.com/photo-1560518883-ce09059eeffa') no-repeat center/cover;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.65);
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        h1, h2, h3, p {
+            color: white;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 0 20px 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: none;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+
+        .logout {
+            background: red;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+            gap: 16px;
+            padding: 0 20px 20px;
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            color: white;
+            padding: 16px;
+        }
+
+        .chat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-list button {
+            text-align: left;
+            background: rgba(255,255,255,0.12);
+            width: 100%;
+        }
+
+        .chat-messages {
+            max-height: 340px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.16);
+            align-self: flex-start;
+        }
+
+        .chat-message.mine {
+            align-self: flex-end;
+            background: rgba(0, 123, 255, 0.35);
+        }
+
+        .chat-message-meta {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .chat-form {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: start;
+        }
+
+        .chat-form textarea {
+            min-height: 88px;
+            resize: vertical;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-family: Arial;
+        }
+
+        .count-badge {
+            display: inline-flex;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            align-items: center;
+            justify-content: center;
+            background: #ff4d6d;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Tenant Inbox</h1>
+<h2>Your conversations with landlords</h2>
+
+<div class="actions">
+    <button type="button" onclick="location.href='home.html'">Back To Houses</button>
+    <button type="button" onclick="location.href='favorites.html'">Favorites</button>
+    <button class="logout" type="button" onclick="logout()">Logout</button>
+</div>
+
+<div class="two-column">
+    <div class="panel">
+        <h3>Chats</h3>
+        <div id="tenantChatList" class="chat-list"></div>
+    </div>
+    <div class="panel">
+        <h3 id="tenantChatTitle">Conversation</h3>
+        <p id="tenantChatSubtitle">Select a conversation from the left.</p>
+        <div id="tenantChatMessages" class="chat-messages"></div>
+        <div class="chat-form">
+            <textarea id="tenantChatInput" placeholder="Write your message..." disabled></textarea>
+            <button id="tenantSendButton" type="button" disabled>Send</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="app.js"></script>
+
+<script>
+const auth = RentoraApp.getAuth();
+const db = RentoraApp.getDB();
+let currentTenantId = "";
+let currentTenantEmail = "";
+let activeChatId = "";
+let activeHouseId = "";
+let activeHouseName = "";
+let activeLandlordId = "";
+let unsubscribeMessages = null;
+
+function formatChatTime(timestamp) {
+    if (!timestamp || !timestamp.toDate) {
+        return "Sending...";
+    }
+
+    return timestamp.toDate().toLocaleString();
+}
+
+function setComposerEnabled(enabled) {
+    document.getElementById("tenantChatInput").disabled = !enabled;
+    document.getElementById("tenantSendButton").disabled = !enabled;
+}
+
+function renderMessages(messages) {
+    const container = document.getElementById("tenantChatMessages");
+    container.innerHTML = "";
+
+    if (!messages.length) {
+        const emptyState = document.createElement("p");
+        emptyState.textContent = "No messages yet.";
+        container.appendChild(emptyState);
+        return;
+    }
+
+    messages.forEach(message => {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `chat-message${message.senderId === currentTenantId ? " mine" : ""}`;
+        messageDiv.textContent = message.text || "";
+
+        const meta = document.createElement("span");
+        meta.className = "chat-message-meta";
+        meta.textContent = `${message.senderRole || "user"} • ${formatChatTime(message.createdAt)}`;
+        messageDiv.appendChild(meta);
+        container.appendChild(messageDiv);
+    });
+
+    container.scrollTop = container.scrollHeight;
+}
+
+function subscribeToMessages(chatId) {
+    if (unsubscribeMessages) {
+        unsubscribeMessages();
+    }
+
+    unsubscribeMessages = db.collection("chats")
+        .doc(chatId)
+        .collection("messages")
+        .orderBy("createdAt", "asc")
+        .onSnapshot(snapshot => {
+            renderMessages(snapshot.docs.map(doc => doc.data()));
+            db.collection("chats").doc(chatId).set({
+                tenantLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(() => {});
+        }, error => {
+            console.error("Error loading tenant chat messages:", error);
+        });
+}
+
+function openChat(chat) {
+    activeChatId = chat.id;
+    activeHouseId = chat.houseId || "";
+    activeHouseName = chat.houseName || "this house";
+    activeLandlordId = chat.landlordId || "";
+    document.getElementById("tenantChatTitle").textContent = `Chat About ${activeHouseName}`;
+    document.getElementById("tenantChatSubtitle").textContent = `Landlord: ${chat.landlordEmail || "Available in this conversation"}`;
+    setComposerEnabled(true);
+    subscribeToMessages(chat.id);
+}
+
+function renderChatList(chats) {
+    const container = document.getElementById("tenantChatList");
+    container.innerHTML = "";
+
+    if (!chats.length) {
+        const emptyState = document.createElement("p");
+        emptyState.className = "empty-state";
+        emptyState.textContent = "No chats yet. Start from a house listing.";
+        container.appendChild(emptyState);
+        return;
+    }
+
+    chats.forEach(chat => {
+        const button = document.createElement("button");
+        const lastMessageAt = chat.lastMessageAt;
+        const tenantLastReadAt = chat.tenantLastReadAt;
+        const isUnread = chat.lastSenderRole === "landlord" &&
+            lastMessageAt &&
+            (!tenantLastReadAt || lastMessageAt.toMillis() > tenantLastReadAt.toMillis());
+
+        button.textContent = `${chat.houseName || "House"} - ${chat.lastMessage || "Open conversation"}`;
+
+        if (isUnread) {
+            const badge = document.createElement("span");
+            badge.className = "count-badge";
+            badge.textContent = "New";
+            button.appendChild(badge);
+        }
+
+        button.addEventListener("click", () => openChat(chat));
+        container.appendChild(button);
+    });
+}
+
+function loadChats(userId) {
+    db.collection("chats")
+      .where("tenantId", "==", userId)
+      .onSnapshot(snapshot => {
+          const chats = snapshot.docs
+              .map(doc => ({ id: doc.id, ...doc.data() }))
+              .sort((a, b) => {
+                  const aTime = a.lastMessageAt && a.lastMessageAt.toMillis ? a.lastMessageAt.toMillis() : 0;
+                  const bTime = b.lastMessageAt && b.lastMessageAt.toMillis ? b.lastMessageAt.toMillis() : 0;
+                  return bTime - aTime;
+              });
+
+          renderChatList(chats);
+
+          // Auto-open the most recent chat so the composer becomes enabled
+          if (chats.length && !activeChatId) {
+              openChat(chats[0]);
+          }
+      }, error => {
+          console.error("Error loading tenant chats:", error);
+      });
+}
+
+function sendMessage() {
+    const input = document.getElementById("tenantChatInput");
+    const text = input.value.trim();
+
+    if (!activeChatId || !text) {
+        return;
+    }
+
+    db.collection("chats")
+      .doc(activeChatId)
+      .collection("messages")
+      .add({
+          text,
+          senderId: currentTenantId,
+          senderRole: "tenant",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      })
+      .then(() => {
+          return db.collection("chats").doc(activeChatId).set({
+              houseId: activeHouseId,
+              houseName: activeHouseName,
+              landlordId: activeLandlordId,
+              tenantId: currentTenantId,
+              tenantEmail: currentTenantEmail,
+              lastMessage: text,
+              lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+              lastSenderId: currentTenantId,
+              lastSenderRole: "tenant",
+              tenantLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+      })
+      .then(() => {
+          input.value = "";
+      })
+      .catch(error => {
+          console.error("Error sending tenant message:", error);
+          alert("Could not send your message.");
+      });
+}
+
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+
+    currentTenantId = user.uid;
+    currentTenantEmail = user.email || "";
+    loadChats(user.uid);
+});
+
+function logout() {
+    auth.signOut().then(() => location.href = "index.html");
+}
+
+document.getElementById("tenantSendButton").addEventListener("click", sendMessage);
+document.getElementById("tenantChatInput").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+});
+
+// Cleanup
+window.addEventListener('beforeunload', () => {
+  if (unsubscribeMessages) unsubscribeMessages();
+});
+</script>
+
+</body>
+</html>

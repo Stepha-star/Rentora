@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Favorites</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: url('https://images.unsplash.com/photo-1560518883-ce09059eeffa') no-repeat center/cover;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.65);
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: white;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 0 20px 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: none;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+
+        .logout {
+            background: red;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            overflow: hidden;
+            color: white;
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .card-body {
+            padding: 12px;
+        }
+
+        .price {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .availability-badge {
+            display: inline-block;
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .availability-badge.vacant {
+            background: rgba(38, 208, 124, 0.24);
+            color: #d7ffea;
+        }
+
+        .availability-badge.occupied {
+            background: rgba(255, 140, 66, 0.28);
+            color: #ffe4cf;
+        }
+
+        .empty-state {
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Your Favorite Houses</h1>
+<h2>Saved listings you can come back to anytime</h2>
+
+<div class="actions">
+    <button type="button" onclick="location.href='home.html'">Back To Houses</button>
+    <button class="logout" type="button" onclick="logout()">Logout</button>
+</div>
+
+<div id="favoritesContainer" class="grid"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="app.js"></script>
+
+<script>
+const auth = RentoraApp.getAuth();
+const db = RentoraApp.getDB();
+const favoritesContainer = document.getElementById("favoritesContainer");
+
+function createTextElement(tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+
+    if (className) {
+        element.className = className;
+    }
+
+    return element;
+}
+
+function renderEmptyState(message) {
+    favoritesContainer.innerHTML = "";
+    const emptyState = document.createElement("p");
+    emptyState.className = "empty-state";
+    emptyState.textContent = message;
+    favoritesContainer.appendChild(emptyState);
+}
+
+function renderFavorite(id, house) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const image = document.createElement("img");
+    image.src = house.image || "https://via.placeholder.com/400x180?text=No+Image";
+    image.alt = house.name || "Favorite house image";
+
+    const cardBody = document.createElement("div");
+    cardBody.className = "card-body";
+    cardBody.appendChild(createTextElement("h3", house.name || "Unnamed house"));
+    cardBody.appendChild(createTextElement("p", house.location || "Unknown location"));
+    cardBody.appendChild(createTextElement("p", house.type || "Unspecified type"));
+    
+    // New property details
+    const detailsDiv = document.createElement("div");
+    detailsDiv.style.fontSize = "13px";
+    detailsDiv.style.opacity = "0.9";
+    detailsDiv.innerHTML = `${house.bedrooms || 1}BR / ${house.bathrooms || 1}BA ${house.sizeSqft ? `• ${house.sizeSqft} sqft` : ''}`;
+    cardBody.appendChild(detailsDiv);
+    
+    if (house.description) {
+        const descP = createTextElement("p", house.description.substring(0, 100) + (house.description.length > 100 ? "..." : ""));
+        descP.style.fontSize = "13px";
+        descP.style.fontStyle = "italic";
+        cardBody.appendChild(descP);
+    }
+    
+    const featuresDiv = document.createElement("div");
+    featuresDiv.style.display = "flex";
+    featuresDiv.style.flexWrap = "wrap";
+    featuresDiv.style.gap = "4px";
+    featuresDiv.style.margin = "4px 0";
+    if (house.petsAllowed) featuresDiv.appendChild(createTextElement("span", "🐕", "availability-badge"));
+    if (house.furnished) featuresDiv.appendChild(createTextElement("span", "🛋️", "availability-badge"));
+    if (house.parking) featuresDiv.appendChild(createTextElement("span", "🚗", "availability-badge"));
+    if (featuresDiv.children.length) cardBody.appendChild(featuresDiv);
+    
+    cardBody.appendChild(
+        createTextElement(
+            "div",
+            `Availability: ${house.availability || "Vacant"}`,
+            `availability-badge ${String(house.availability || "Vacant").toLowerCase()}`
+        )
+    );
+    cardBody.appendChild(createTextElement("p", `KES ${house.price || 0}`, "price"));
+
+    const removeButton = document.createElement("button");
+    removeButton.textContent = "Remove Favorite";
+    removeButton.addEventListener("click", () => removeFavorite(id));
+
+    cardBody.appendChild(removeButton);
+    card.appendChild(image);
+    card.appendChild(cardBody);
+    favoritesContainer.appendChild(card);
+}
+
+function removeFavorite(id) {
+    const user = auth.currentUser;
+
+    if (!user) {
+        alert("Please log in first.");
+        return;
+    }
+
+    db.collection("users")
+      .doc(user.uid)
+      .collection("favorites")
+      .doc(id)
+      .delete()
+      .catch(error => {
+          console.error("Error removing favorite:", error);
+          alert("Could not remove this favorite.");
+      });
+}
+
+function loadFavorites(user) {
+    db.collection("users")
+      .doc(user.uid)
+      .collection("favorites")
+      .onSnapshot(async snapshot => {
+          favoritesContainer.innerHTML = "";
+
+          if (snapshot.empty) {
+              renderEmptyState("You have not saved any houses yet.");
+              return;
+          }
+
+          const favoriteDocs = await Promise.all(
+              snapshot.docs.map(doc => db.collection("houses").doc(doc.id).get())
+          );
+
+          const houses = favoriteDocs
+              .filter(doc => doc.exists)
+              .map(doc => ({
+                  id: doc.id,
+                  ...doc.data()
+              }));
+
+          if (!houses.length) {
+              renderEmptyState("Your saved houses are no longer available.");
+              return;
+          }
+
+          houses.forEach(house => renderFavorite(house.id, house));
+      }, error => {
+          console.error("Error loading favorites:", error);
+          renderEmptyState("Could not load favorites right now.");
+      });
+}
+
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+
+    loadFavorites(user);
+});
+
+function logout() {
+    auth.signOut().then(() => location.href = "index.html");
+}
+</script>
+
+</body>
+</html>

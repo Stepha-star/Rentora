@@ -1,0 +1,1051 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: url('https://images.unsplash.com/photo-1560518883-ce09059eeffa') no-repeat center/cover;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none; /* 🔥 THIS FIXES IT */
+
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: white;
+        }
+
+        .box {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 400px;
+            border-radius: 12px;
+            color: white;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            background: #0e1318;
+            color: white;
+            cursor: pointer;
+        }
+
+        .logout {
+            background: rgb(29, 2, 2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            overflow: hidden;
+            color: white;
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .card-body {
+            padding: 14px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-bottom: 10px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .status-badge.vacant {
+            background: rgba(38, 208, 124, 0.24);
+            color: #d7ffea;
+        }
+
+        .status-badge.occupied {
+            background: rgba(255, 140, 66, 0.28);
+            color: #ffe4cf;
+        }
+
+        .inline-select {
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+
+        .manage-input {
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 20px;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+            gap: 16px;
+            padding: 0 20px 20px;
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            color: white;
+            padding: 16px;
+        }
+
+        .chat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-list button {
+            text-align: left;
+            background: rgba(255,255,255,0.12);
+        }
+
+        .chat-messages {
+            max-height: 320px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.16);
+            align-self: flex-start;
+        }
+
+        .chat-message.mine {
+            align-self: flex-end;
+            background: rgba(14, 19, 24, 0.6);
+        }
+
+        .chat-message-meta {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .chat-form {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: start;
+        }
+
+        .chat-form textarea {
+            min-height: 88px;
+            resize: vertical;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-family: Arial;
+        }
+
+        @media (max-width: 900px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Dashboard</h1>
+
+<div class="box">
+    <h3>Add Property</h3>
+
+    <input id="name" placeholder="House name">
+    <input id="location" placeholder="Location">
+<input id="price" type="number" placeholder="Price (KES)">
+
+    <select id="type">
+        <option value="Bedsitter">Bedsitter</option>
+        <option value="1BR">1BR</option>
+        <option value="2BR">2BR</option>
+    </select>
+
+    <select id="availability">
+        <option value="Vacant">Vacant</option>
+        <option value="Occupied">Occupied</option>
+    </select>
+
+    <input id="bedrooms" type="number" min="1" max="5" value="1" placeholder="Bedrooms">
+
+    <input id="bathrooms" type="number" min="1" max="3" value="1" placeholder="Bathrooms">
+
+    <input id="sizeSqft" type="number" placeholder="Size (sqft)">
+
+    <label><input id="petsAllowed" type="checkbox"> Pets Allowed</label>
+    <label><input id="furnished" type="checkbox"> Furnished</label>
+    <label><input id="parking" type="checkbox"> Parking</label>
+
+    <textarea id="description" placeholder="Description (amenities, features...)"></textarea>
+
+    <input type="file" id="imageFile" multiple accept="image/*">
+
+    <button id="uploadButton" type="button" onclick="addHouse()">Upload</button>
+<button type="button" class="button-with-badge" onclick="toggleLandlordNotifications()" id="landlordNotifBtn" style="margin-right: 12px;">
+    🔔 Notifications
+    <span id="landlordNotifBadge" class="count-badge" style="display:none;">0</span>
+</button>
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<h2>Manage Properties</h2>
+<div id="landlordHouses" class="grid"></div>
+
+<h2>Viewing Requests</h2>
+<div class="panel">
+    <h3>Pending Viewings</h3>
+    <div id="viewingList" class="chat-list"></div>
+</div>
+
+<h2>Tenant Chats</h2>
+<div class="two-column">
+    <div class="panel">
+        <h3>Inbox</h3>
+        <div id="chatList" class="chat-list"></div>
+    </div>
+    <div class="panel">
+        <h3 id="landlordChatTitle">Conversation</h3>
+        <p id="landlordChatSubtitle">Open a tenant conversation from the inbox.</p>
+        <div id="landlordChatMessages" class="chat-messages"></div>
+        <div class="chat-form">
+            <textarea id="landlordChatInput" placeholder="Reply to the tenant..." disabled></textarea>
+            <button id="landlordSendButton" type="button" disabled>Send</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+<script src="app.js"></script>
+
+<script>
+const auth = RentoraApp.getAuth();
+const db = RentoraApp.getDB();
+let currentLandlordId = null;
+let currentLandlordEmail = "";
+let activeLandlordChatId = "";
+let activeLandlordHouseId = "";
+let activeTenantId = "";
+let activeLandlordHouseName = "";
+let unsubscribeLandlordMessages = null;
+let unsubscribeViewings = null;
+let viewingRequests = [];
+let unsubscribeLandlordNotifications = null;
+let landlordNotifications = [];
+let landlordUnreadNotifs = 0;
+
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        location.href = "index.html";
+        return;
+    }
+
+    currentLandlordId = user.uid;
+    currentLandlordEmail = user.email || "";
+    loadLandlordHouses(user.uid);
+    loadLandlordChats(user.uid);
+    loadLandlordViewings(user.uid);
+    loadLandlordNotifications(currentLandlordId);
+});
+
+function createTextElement(tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+
+    if (className) {
+        element.className = className;
+    }
+
+    return element;
+}
+
+function addHouse() {
+    const uploadBtn = document.getElementById('uploadButton');
+
+    if (!currentLandlordId) {
+        alert('You must be logged in as a landlord to upload a listing.');
+        return;
+    }
+
+    if (!firebase || !firebase.storage) {
+        alert('Firebase Storage is not available.');
+        return;
+    }
+    const houseName = document.getElementById("name").value.trim();
+    const houseLocation = document.getElementById("location").value.trim();
+    const housePrice = document.getElementById("price").value;
+    const type = document.getElementById("type").value;
+    const availability = document.getElementById("availability").value;
+    const bedrooms = parseInt(document.getElementById("bedrooms").value) || 1;
+    const bathrooms = parseInt(document.getElementById("bathrooms").value) || 1;
+    const sizeSqft = parseInt(document.getElementById("sizeSqft").value) || 0;
+    const petsAllowed = document.getElementById("petsAllowed").checked;
+    const furnished = document.getElementById("furnished").checked;
+    const parking = document.getElementById("parking").checked;
+    const description = document.getElementById("description").value.trim();
+    const files = Array.from(document.getElementById("imageFile").files || []);
+
+    if (!houseName || !houseLocation || !housePrice || files.length === 0) {
+        alert("Please complete all fields and choose at least one image.");
+        return;
+    }
+
+    // Start upload: disable button to prevent duplicate clicks
+    if (uploadBtn) { uploadBtn.disabled = true; uploadBtn.textContent = 'Uploading...'; }
+
+    // Upload all selected files and collect URLs
+        const uploads = files.map(file => {
+            const ref = RentoraApp.getStorage().ref("houses/" + Date.now() + "_" + file.name);
+            return ref.put(file).then(snapshot => snapshot.ref.getDownloadURL());
+        });
+
+    Promise.all(uploads)
+        .then(urls => {
+        return db.collection("houses").add({
+                name: houseName,
+                location: houseLocation,
+                price: Number(housePrice),
+                type,
+                availability,
+                bedrooms,
+                bathrooms,
+                sizeSqft,
+                petsAllowed,
+                furnished,
+                parking,
+                description: description || "",
+                images: urls,
+                image: urls[0] || "",
+                ownerId: currentLandlordId,
+                lat: -1.286389 + (Math.random() - 0.5) * 0.02,
+                lng: 36.817223 + (Math.random() - 0.5) * 0.02
+            });
+        })
+        .then(() => {
+            document.getElementById("name").value = "";
+            document.getElementById("location").value = "";
+            document.getElementById("price").value = "";
+            document.getElementById("availability").value = "Vacant";
+            document.getElementById("imageFile").value = "";
+            alert("Uploaded!");
+        })
+        .catch(error => {
+            console.error("Upload failed:", error);
+            alert("Upload failed. Check the console for details.");
+        })
+        .finally(() => {
+            if (uploadBtn) { uploadBtn.disabled = false; uploadBtn.textContent = 'Upload'; }
+        });
+}
+
+function renderManageCard(docId, house) {
+    const container = document.getElementById("landlordHouses");
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const image = document.createElement("img");
+    image.src = house.image || "https://via.placeholder.com/400x180?text=No+Image";
+    image.alt = house.name || "House image";
+
+    const cardBody = document.createElement("div");
+    cardBody.className = "card-body";
+
+    const normalizedStatus = String(house.availability || "Vacant").toLowerCase();
+    cardBody.appendChild(
+        createTextElement(
+            "div",
+            `Status: ${house.availability || "Vacant"}`,
+            `status-badge ${normalizedStatus}`
+        )
+    );
+    cardBody.appendChild(createTextElement("h3", house.name || "Unnamed house"));
+
+    const nameInput = document.createElement("input");
+    nameInput.className = "manage-input";
+    nameInput.value = house.name || "";
+    nameInput.placeholder = "House name";
+
+    const locationInput = document.createElement("input");
+    locationInput.className = "manage-input";
+    locationInput.value = house.location || "";
+    locationInput.placeholder = "Location";
+
+    const priceInput = document.createElement("input");
+    priceInput.className = "manage-input";
+    priceInput.type = "number";
+    priceInput.value = house.price || "";
+    priceInput.placeholder = "Price";
+
+    const bedroomsInput = document.createElement("input");
+    bedroomsInput.className = "manage-input";
+    bedroomsInput.type = "number";
+    bedroomsInput.min = "1";
+    bedroomsInput.max = "5";
+    bedroomsInput.value = house.bedrooms || "1";
+    bedroomsInput.placeholder = "Bedrooms";
+
+    const bathroomsInput = document.createElement("input");
+    bathroomsInput.className = "manage-input";
+    bathroomsInput.type = "number";
+    bathroomsInput.min = "1";
+    bathroomsInput.max = "3";
+    bathroomsInput.value = house.bathrooms || "1";
+    bathroomsInput.placeholder = "Bathrooms";
+
+    const sizeInput = document.createElement("input");
+    sizeInput.className = "manage-input";
+    sizeInput.type = "number";
+    sizeInput.value = house.sizeSqft || "";
+    sizeInput.placeholder = "Size (sqft)";
+
+    const descriptionInput = document.createElement("textarea");
+    descriptionInput.className = "manage-input";
+    descriptionInput.value = house.description || "";
+    descriptionInput.placeholder = "Description";
+
+    const petsLabel = document.createElement("label");
+    petsLabel.className = "manage-input";
+    petsLabel.textContent = "Pets Allowed";
+    petsCheckbox.parentNode.replaceChild(petsLabel, petsCheckbox.parentNode.firstChild); // Not needed, just labels
+
+    const furnishedLabel = document.createElement("label");
+    furnishedLabel.className = "manage-input";
+    furnishedLabel.textContent = "Furnished";
+    furnishedCheckbox.parentNode.replaceChild(furnishedLabel, furnishedCheckbox.parentNode.firstChild);
+
+    const parkingLabel = document.createElement("label");
+    parkingLabel.className = "manage-input";
+    parkingLabel.textContent = "Parking";
+    parkingCheckbox.parentNode.replaceChild(parkingLabel, parkingCheckbox.parentNode.firstChild);
+
+    const typeSelect = document.createElement("select");
+    typeSelect.className = "inline-select";
+    ["Bedsitter", "1BR", "2BR"].forEach(type => {
+        const option = document.createElement("option");
+        option.value = type;
+        option.textContent = type;
+        option.selected = (house.type || "") === type;
+        typeSelect.appendChild(option);
+    });
+
+    const statusSelect = document.createElement("select");
+    statusSelect.className = "inline-select";
+    ["Vacant", "Occupied"].forEach(status => {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        option.selected = (house.availability || "Vacant") === status;
+        statusSelect.appendChild(option);
+    });
+
+    const bedroomsInput = document.createElement("input");
+    bedroomsInput.id = `bedrooms_${docId}`;
+    bedroomsInput.className = "manage-input";
+    bedroomsInput.type = "number";
+    bedroomsInput.min = "1";
+    bedroomsInput.max = "5";
+    bedroomsInput.value = house.bedrooms || "1";
+    bedroomsInput.placeholder = "Bedrooms";
+
+    const bathroomsInput = document.createElement("input");
+    bathroomsInput.id = `bathrooms_${docId}`;
+    bathroomsInput.className = "manage-input";
+    bathroomsInput.type = "number";
+    bathroomsInput.min = "1";
+    bathroomsInput.max = "3";
+    bathroomsInput.value = house.bathrooms || "1";
+    bathroomsInput.placeholder = "Bathrooms";
+
+    const sizeInput = document.createElement("input");
+    sizeInput.id = `size_${docId}`;
+    sizeInput.className = "manage-input";
+    sizeInput.type = "number";
+    sizeInput.value = house.sizeSqft || "";
+    sizeInput.placeholder = "Size (sqft)";
+
+    const petsCheckbox = document.createElement("input");
+    petsCheckbox.id = `pets_${docId}`;
+    petsCheckbox.type = "checkbox";
+    petsCheckbox.checked = house.petsAllowed || false;
+
+    const furnishedCheckbox = document.createElement("input");
+    furnishedCheckbox.id = `furnished_${docId}`;
+    furnishedCheckbox.type = "checkbox";
+    furnishedCheckbox.checked = house.furnished || false;
+
+    const parkingCheckbox = document.createElement("input");
+    parkingCheckbox.id = `parking_${docId}`;
+    parkingCheckbox.type = "checkbox";
+    parkingCheckbox.checked = house.parking || false;
+
+    const updateButton = document.createElement("button");
+    updateButton.textContent = "Save Changes";
+    updateButton.addEventListener("click", () => {
+        const bedrooms = parseInt(document.getElementById(`bedrooms_${docId}`).value) || 1;
+        const bathrooms = parseInt(document.getElementById(`bathrooms_${docId}`).value) || 1;
+        const sizeSqft = parseInt(document.getElementById(`size_${docId}`).value) || 0;
+        const petsAllowed = document.getElementById(`pets_${docId}`).checked;
+        const furnished = document.getElementById(`furnished_${docId}`).checked;
+        const parking = document.getElementById(`parking_${docId}`).checked;
+        const description = descriptionInput.value.trim();
+        
+        updateListing(docId, {
+            name: nameInput.value.trim(),
+            location: locationInput.value.trim(),
+            price: Number(priceInput.value),
+            bedrooms,
+            bathrooms,
+            sizeSqft,
+            petsAllowed,
+            furnished,
+            parking,
+            description,
+            type: typeSelect.value,
+            availability: statusSelect.value
+        });
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "logout";
+    deleteButton.textContent = "Delete Listing";
+    deleteButton.addEventListener("click", () => {
+        // pass images array (if any) for cleanup
+        deleteListing(docId, house.images || (house.image ? [house.image] : []));
+    });
+
+    // Add-photos control
+    const photosInput = document.createElement("input");
+    photosInput.type = "file";
+    photosInput.multiple = true;
+    photosInput.accept = "image/*";
+    photosInput.className = "manage-input";
+
+    const addPhotosButton = document.createElement("button");
+    addPhotosButton.textContent = "Add Photos";
+    addPhotosButton.addEventListener("click", () => {
+        const files = Array.from(photosInput.files || []);
+        if (!files.length) return alert('Choose photos to upload first.');
+
+        const uploads = files.map(file => {
+            const ref = RentoraApp.getStorage().ref("houses/" + Date.now() + "_" + file.name);
+            return ref.put(file).then(s => s.ref.getDownloadURL());
+        });
+
+        Promise.all(uploads).then(urls => {
+            // append to `images` array and set `image` if missing
+            db.collection('houses').doc(docId).get().then(d => {
+                const existing = d.data() || {};
+                const updates = {};
+                if (!existing.images || !Array.isArray(existing.images)) {
+                    updates.images = urls;
+                } else {
+                    updates.images = db.FieldValue.arrayUnion(...urls);
+                }
+                if (!existing.image && urls[0]) {
+                    updates.image = urls[0];
+                }
+                db.collection('houses').doc(docId).set(updates, { merge: true }).then(() => {
+                    alert('Photos added.');
+                    photosInput.value = '';
+                }).catch(err => { console.error(err); alert('Could not save photo URLs.'); });
+            });
+        }).catch(err => { console.error(err); alert('Photo upload failed.'); });
+    });
+
+    cardBody.appendChild(nameInput);
+    cardBody.appendChild(locationInput);
+    cardBody.appendChild(priceInput);
+    cardBody.appendChild(bedroomsInput);
+    cardBody.appendChild(bathroomsInput);
+    cardBody.appendChild(sizeInput);
+    cardBody.appendChild(descriptionInput);
+    cardBody.appendChild(petsCheckbox);
+    cardBody.appendChild(furnishedCheckbox);
+    cardBody.appendChild(parkingCheckbox);
+    cardBody.appendChild(typeSelect);
+    cardBody.appendChild(statusSelect);
+    cardBody.appendChild(updateButton);
+    cardBody.appendChild(deleteButton);
+    cardBody.appendChild(photosInput);
+    cardBody.appendChild(addPhotosButton);
+    card.appendChild(image);
+    card.appendChild(cardBody);
+    container.appendChild(card);
+}
+
+function loadLandlordHouses(userId) {
+    db.collection("houses").onSnapshot(snapshot => {
+        const container = document.getElementById("landlordHouses");
+        container.innerHTML = "";
+
+        const houses = [];
+        snapshot.forEach(doc => {
+            const house = { id: doc.id, ...doc.data() };
+            if (!house.ownerId || house.ownerId === userId) {
+                houses.push(house);
+            }
+        });
+
+        if (!houses.length) {
+            const emptyState = document.createElement("p");
+            emptyState.className = "empty-state";
+            emptyState.textContent = "No properties yet. Upload one to start managing availability.";
+            container.appendChild(emptyState);
+            return;
+        }
+
+        houses.forEach(house => renderManageCard(house.id, house));
+    }, error => {
+        console.error("Error loading landlord houses:", error);
+    });
+}
+
+function formatChatTime(timestamp) {
+    if (!timestamp || !timestamp.toDate) {
+        return "Sending...";
+    }
+
+    return timestamp.toDate().toLocaleString();
+}
+
+function setLandlordComposerEnabled(enabled) {
+    document.getElementById("landlordChatInput").disabled = !enabled;
+    document.getElementById("landlordSendButton").disabled = !enabled;
+}
+
+function renderLandlordChatMessages(messages) {
+    const container = document.getElementById("landlordChatMessages");
+    container.innerHTML = "";
+
+    if (!messages.length) {
+        const emptyState = document.createElement("p");
+        emptyState.textContent = "No messages yet.";
+        container.appendChild(emptyState);
+        return;
+    }
+
+    messages.forEach(message => {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `chat-message${message.senderId === currentLandlordId ? " mine" : ""}`;
+        messageDiv.textContent = message.text || "";
+
+        const meta = document.createElement("span");
+        meta.className = "chat-message-meta";
+        meta.textContent = `${message.senderRole || "user"} • ${formatChatTime(message.createdAt)}`;
+        messageDiv.appendChild(meta);
+        container.appendChild(messageDiv);
+    });
+
+    container.scrollTop = container.scrollHeight;
+}
+
+function subscribeLandlordChat(chatId) {
+    if (unsubscribeLandlordMessages) {
+        unsubscribeLandlordMessages();
+    }
+
+    unsubscribeLandlordMessages = db.collection("chats")
+        .doc(chatId)
+        .collection("messages")
+        .orderBy("createdAt", "asc")
+        .onSnapshot(snapshot => {
+            const messages = snapshot.docs.map(doc => doc.data());
+            renderLandlordChatMessages(messages);
+            db.collection("chats").doc(chatId).set({
+                landlordLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(() => {});
+        }, error => {
+            console.error("Error loading landlord chat messages:", error);
+        });
+}
+
+function loadLandlordNotifications(userId) {
+    if (unsubscribeLandlordNotifications) unsubscribeLandlordNotifications();
+
+    unsubscribeLandlordNotifications = db.collection("notifications")
+        .where("userId", "==", userId)
+        .orderBy("createdAt", "desc")
+        .limit(50)
+        .onSnapshot(snapshot => {
+            landlordNotifications = snapshot.docs.map(doc => doc.data());
+            landlordUnreadNotifs = landlordNotifications.filter(n => !n.readAt).length;
+            updateLandlordNotifBadge(landlordUnreadNotifs);
+        });
+}
+
+function updateLandlordNotifBadge(count) {
+    const badge = document.getElementById("landlordNotifBadge");
+    if (!count) {
+        badge.style.display = "none";
+        return;
+    }
+    badge.style.display = "inline-flex";
+    badge.textContent = count;
+}
+
+function toggleLandlordNotifications() {
+    const overlay = document.createElement("div");
+    overlay.className = "reviews-modal-overlay";
+    overlay.id = "landlordNotifOverlay";
+
+    const modal = document.createElement("div");
+    modal.className = "reviews-modal";
+    modal.innerHTML = "<h3>Notifications</h3><div id='landlordNotifList' class='reviews-list'></div>";
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    renderLandlordNotifications();
+    overlay.onclick = () => overlay.remove();
+
+    landlordNotifications.forEach(notif => {
+        if (!notif.readAt) {
+            db.collection("notifications").doc(notif.id).update({
+                readAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+    });
+    landlordUnreadNotifs = 0;
+    updateLandlordNotifBadge(0);
+}
+
+function renderLandlordNotifications() {
+    const container = document.getElementById("landlordNotifList");
+    container.innerHTML = "";
+
+    if (!landlordNotifications.length) {
+        container.innerHTML = "<p>No notifications</p>";
+        return;
+    }
+
+    landlordNotifications.forEach(notif => {
+        const item = document.createElement("div");
+        item.className = "review-item";
+        item.innerHTML = `
+            <strong style="color: #007bff;">${notif.title}</strong>
+            <p>${notif.message}</p>
+            <div class="review-meta">${new Date(notif.createdAt?.toMillis() || 0).toLocaleString()}</div>
+        `;
+        container.appendChild(item);
+    });
+}
+
+function openLandlordChat(chat) {
+    activeLandlordChatId = chat.id;
+    activeLandlordHouseId = chat.houseId || "";
+    activeTenantId = chat.tenantId || "";
+    activeLandlordHouseName = chat.houseName || "this house";
+    document.getElementById("landlordChatTitle").textContent = `Chat About ${activeLandlordHouseName}`;
+    document.getElementById("landlordChatSubtitle").textContent = `Tenant: ${chat.tenantEmail || "Unknown tenant"}`;
+    setLandlordComposerEnabled(true);
+    subscribeLandlordChat(chat.id);
+}
+
+function loadLandlordViewings(userId) {
+    if (unsubscribeViewings) unsubscribeViewings();
+
+    unsubscribeViewings = db.collection("viewings")
+      .where("landlordId", "==", userId)
+      .where("status", "==", "pending")
+      .onSnapshot(snapshot => {
+          viewingRequests = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          renderViewingRequests(viewingRequests);
+      }, error => {
+          console.error("Error loading viewings:", error);
+      });
+}
+
+function renderViewingRequests(requests) {
+    const container = document.getElementById("viewingList");
+    container.innerHTML = "";
+
+    if (!requests.length) {
+        const emptyState = document.createElement("p");
+        emptyState.className = "empty-state";
+        emptyState.textContent = "No pending viewing requests.";
+        container.appendChild(emptyState);
+        return;
+    }
+
+    requests.forEach(request => {
+        const button = document.createElement("button");
+        button.textContent = `${request.houseName} - ${request.tenantEmail} - ${request.preferredDate} ${request.preferredTime}`;
+        if (request.note) button.textContent += ` - "${request.note.substring(0, 30)}..."`;
+        
+        const approveBtn = document.createElement("button");
+        approveBtn.textContent = "Approve";
+        approveBtn.style.background = "#28a745";
+        approveBtn.style.width = "auto";
+        approveBtn.onclick = () => approveViewing(request.id, request);
+
+        const rejectBtn = document.createElement("button");
+        rejectBtn.textContent = "Reject";
+        rejectBtn.style.background = "#dc3545";
+        rejectBtn.style.width = "auto";
+        rejectBtn.onclick = () => rejectViewing(request.id);
+
+        const chatBtn = document.createElement("button");
+        chatBtn.textContent = "Chat";
+        chatBtn.style.background = "#007bff";
+        chatBtn.style.width = "auto";
+        chatBtn.onclick = () => openViewingChat(request);
+
+        button.style.display = "flex";
+        button.style.justifyContent = "space-between";
+        button.style.alignItems = "center";
+        button.appendChild(approveBtn);
+        button.appendChild(rejectBtn);
+        button.appendChild(chatBtn);
+        container.appendChild(button);
+    });
+}
+
+function approveViewing(viewingId, request) {
+    if (confirm("Approve this viewing request?")) {
+        db.collection("viewings").doc(viewingId).update({
+            status: "approved",
+            approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+            // Send notification to tenant
+            db.collection("notifications").add({
+                userId: request.tenantId,
+                type: "viewing_approved",
+                title: "Viewing Approved!",
+                message: `Your viewing request for ${request.houseName} has been approved for ${request.preferredDate} ${request.preferredTime}.`,
+                viewingId,
+                houseId: request.houseId,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            alert("Approved!");
+        });
+    }
+}
+
+function rejectViewing(viewingId) {
+    if (confirm("Reject this request?")) {
+        db.collection("viewings").doc(viewingId).update({
+            status: "rejected",
+            rejectedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+            alert("Rejected.");
+        });
+    }
+}
+
+function openViewingChat(request) {
+    // Create/open chat if needed
+    const chatId = `chat_${request.houseId}_${request.tenantId}`;
+    db.collection("chats").doc(chatId).set({
+        houseId: request.houseId,
+        houseName: request.houseName,
+        tenantId: request.tenantId,
+        tenantEmail: request.tenantEmail,
+        landlordId: currentLandlordId,
+        lastMessage: "Viewing discussion started",
+        lastMessageAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(() => {
+        // Redirect to chats or open inline
+        alert("Chat opened with tenant.");
+        location.href = "landlord.html#chat"; // Could enhance
+    });
+}
+
+function loadLandlordChats(userId) {
+    db.collection("chats")
+      .where("landlordId", "==", userId)
+      .onSnapshot(snapshot => {
+          const chatList = document.getElementById("chatList");
+          chatList.innerHTML = "";
+
+          if (snapshot.empty) {
+              const emptyState = document.createElement("p");
+              emptyState.className = "empty-state";
+              emptyState.textContent = "No tenant chats yet.";
+              chatList.appendChild(emptyState);
+              return;
+          }
+
+          const chats = snapshot.docs
+              .map(doc => ({ id: doc.id, ...doc.data() }))
+              .sort((a, b) => {
+                  const aTime = a.lastMessageAt && a.lastMessageAt.toMillis() ? a.lastMessageAt.toMillis() : 0;
+                  const bTime = b.lastMessageAt && b.lastMessageAt.toMillis() ? b.lastMessageAt.toMillis() : 0;
+                  return bTime - aTime;
+              });
+
+          chats.forEach(chat => {
+              const chatButton = document.createElement("button");
+              const isUnread =
+                  chat.lastSenderRole === "tenant" &&
+                  chat.lastMessageAt &&
+                  (!chat.landlordLastReadAt || chat.lastMessageAt.toMillis() > chat.landlordLastReadAt.toMillis());
+              const preview = chat.lastMessage || "Open conversation";
+              chatButton.textContent = `${isUnread ? "[New] " : ""}${chat.houseName || "House"} - ${chat.tenantEmail || "Tenant"} - ${preview}`;
+              chatButton.addEventListener("click", () => openLandlordChat(chat));
+              chatList.appendChild(chatButton);
+          });
+      }, error => {
+          console.error("Error loading landlord chats:", error);
+      });
+}
+
+function sendLandlordMessage() {
+    const input = document.getElementById("landlordChatInput");
+    const text = input.value.trim();
+
+    if (!activeLandlordChatId || !text) {
+        return;
+    }
+
+    db.collection("chats")
+      .doc(activeLandlordChatId)
+      .collection("messages")
+      .add({
+          text,
+          senderId: currentLandlordId,
+          senderRole: "landlord",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      })
+      .then(() => {
+          return db.collection("chats").doc(activeLandlordChatId).set({
+              houseId: activeLandlordHouseId,
+              houseName: activeLandlordHouseName,
+              landlordId: currentLandlordId,
+              landlordEmail: currentLandlordEmail,
+              tenantId: activeTenantId,
+              lastMessage: text,
+              lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+              lastSenderId: currentLandlordId,
+              lastSenderRole: "landlord",
+              landlordLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+      })
+      .then(() => {
+          input.value = "";
+      })
+      .catch(error => {
+          console.error("Error sending landlord message:", error);
+          alert("Could not send your reply.");
+      });
+}
+
+function updateListing(houseId, updates) {
+    if (!updates.name || !updates.location || !updates.price) {
+        alert("Please fill in the name, location, and price before saving.");
+        return;
+    }
+
+    db.collection("houses")
+      .doc(houseId)
+      .update(updates)
+      .then(() => alert("Listing updated."))
+      .catch(error => {
+          console.error("Error updating listing:", error);
+          alert("Could not update this listing.");
+      });
+}
+
+function deleteListing(houseId, images) {
+    const confirmed = window.confirm("Delete this listing? This cannot be undone.");
+
+    if (!confirmed) {
+        return;
+    }
+
+    db.collection("houses")
+      .doc(houseId)
+      .delete()
+      .then(() => {
+          if (Array.isArray(images) && images.length && firebase.storage) {
+              images.forEach(url => {
+                  try {
+                      RentoraApp.getStorage().refFromURL(url).delete().catch(() => {});
+                  } catch (error) {
+                      console.warn("Image cleanup skipped for", url, error);
+                  }
+              });
+          }
+          alert("Listing deleted.");
+      })
+      .catch(error => {
+          console.error("Error deleting listing:", error);
+          alert("Could not delete this listing.");
+      });
+}
+
+function logout() {
+    auth.signOut().then(() => location.href = "index.html");
+}
+
+document.getElementById("landlordSendButton").addEventListener("click", sendLandlordMessage);
+document.getElementById("landlordChatInput").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendLandlordMessage();
+    }
+});
+
+// Cleanup
+window.addEventListener('beforeunload', () => {
+  if (unsubscribeLandlordMessages) unsubscribeLandlordMessages();
+  if (unsubscribeViewings) unsubscribeViewings();
+  if (unsubscribeLandlordNotifications) unsubscribeLandlordNotifications();
+});
+</script>
+
+</body>
+</html>

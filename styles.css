@@ -1,0 +1,23 @@
+body {
+    font-family: Arial;
+    margin: 0;
+    height: 100vh;
+
+    /* Background image */
+    background: url('https://images.unsplash.com/photo-1502672260266-1c1ef2d93688') no-repeat center center/cover;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Add overlay (important for readability) */
+body::before {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    top: 0;
+    left: 0;
+}

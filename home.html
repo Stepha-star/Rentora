@@ -1,0 +1,1066 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Rentora</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: url('https://images.unsplash.com/photo-1560518883-ce09059eeffa') no-repeat center/cover;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: white;
+        }
+
+        .form-box {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            margin: 20px auto;
+            max-width: 400px;
+            border-radius: 10px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+
+        .logout {
+            background: red;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 0 20px 20px;
+            flex-wrap: wrap;
+        }
+
+        .actions button {
+            width: auto;
+            min-width: 160px;
+            padding: 12px 20px;
+        }
+
+        .button-with-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .count-badge {
+            display: inline-flex;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            align-items: center;
+            justify-content: center;
+            background: #ff4d6d;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            overflow: hidden;
+            color: white;
+        }
+
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .card-body {
+            padding: 10px;
+        }
+
+        .price {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .availability-badge {
+            display: inline-block;
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .availability-badge.vacant {
+            background: rgba(38, 208, 124, 0.24);
+            color: #d7ffea;
+        }
+
+        .availability-badge.occupied {
+            background: rgba(255, 140, 66, 0.28);
+            color: #ffe4cf;
+        }
+
+        .favorite-badge {
+            display: inline-block;
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .favorite-badge.is-saved {
+            background: rgba(255, 77, 109, 0.28);
+            color: #ffd7df;
+        }
+
+        .save-button.is-saved {
+            background: #ff4d6d;
+        }
+
+        #map {
+            height: 400px;
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        .chat-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+            padding: 0 20px 20px;
+        }
+
+        .chat-panel {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            color: white;
+            padding: 16px;
+        }
+
+        .chat-panel h3,
+        .chat-panel p {
+            margin-top: 0;
+        }
+
+        .chat-messages {
+            max-height: 320px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 6px;
+            margin-bottom: 12px;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.16);
+            align-self: flex-start;
+        }
+
+        .chat-message.mine {
+            align-self: flex-end;
+            background: rgba(0, 123, 255, 0.35);
+        }
+
+        .chat-message-meta {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .chat-form {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: start;
+        }
+
+        .chat-form textarea {
+            min-height: 88px;
+            resize: vertical;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-family: Arial;
+        }
+
+        .chat-button {
+            background: #1d9b5f;
+        }
+        /* Reviews modal */
+        .reviews-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .reviews-modal {
+            background: rgba(255,255,255,0.95);
+            color: #111;
+            width: 92%;
+            max-width: 720px;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            max-height: 80vh;
+            overflow: auto;
+        }
+
+        .reviews-list { gap: 12px; display: flex; flex-direction: column; }
+        .review-item { background: #f7f7f7; padding: 10px; border-radius: 8px; }
+        .review-meta { font-size: 12px; color: #666; margin-bottom: 6px; }
+        .rating-badge { display:inline-block; background:#ffd700; padding:4px 8px; border-radius:6px; font-weight:bold; margin-right:8px; }
+        .reviews-form textarea { width:100%; min-height:80px; padding:8px; border-radius:6px; border:1px solid #ddd; }
+        .reviews-form select, .reviews-form button { padding:8px 12px; border-radius:6px; border:none; }
+        /* Thumbnails + Lightbox gallery */
+        .thumbnail-strip {
+            display:flex;
+            gap:8px;
+            margin:8px 0;
+            flex-wrap:wrap;
+        }
+        .thumbnail {
+            width:56px;
+            height:56px;
+            object-fit:cover;
+            border-radius:6px;
+            cursor:pointer;
+            border:2px solid rgba(255,255,255,0.06);
+            transition:transform .12s ease, box-shadow .12s ease;
+        }
+        .thumbnail:hover { transform:scale(1.04); box-shadow:0 6px 18px rgba(0,0,0,0.4); }
+
+        .lightbox-overlay {
+            position:fixed; inset:0; background:rgba(0,0,0,0.9); display:flex; align-items:center; justify-content:center; z-index:10000;
+        }
+        .lightbox-modal { position:relative; max-width:95%; max-height:95%; }
+        .lightbox-img { max-width:100%; max-height:80vh; display:block; border-radius:6px; }
+        .lightbox-control { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.12); border:none; color:white; padding:8px 10px; border-radius:6px; cursor:pointer; }
+        .lightbox-prev { left:-50px; }
+        .lightbox-next { right:-50px; }
+        .lightbox-close { position:absolute; top:-40px; right:0; background:transparent; border:none; color:white; font-size:28px; cursor:pointer; }
+    </style>
+</head>
+
+<body>
+
+<h1>Rentora</h1>
+
+<!-- SEARCH -->
+<h2>Search Houses</h2>
+<div class="form-box">
+    <input id="searchLocation" placeholder="Location">
+    <input id="maxPrice" type="number" placeholder="Max Price">
+
+    <select id="searchType">
+        <option value="">All Types</option>
+        <option value="Bedsitter">Bedsitter</option>
+        <option value="1BR">1BR</option>
+        <option value="2BR">2BR</option>
+    </select>
+
+    <button id="searchButton" type="button" onclick="searchHouses()">Search</button>
+</div>
+
+<!-- LISTINGS -->
+<h2>Available Houses</h2>
+<div id="houses" class="grid"></div>
+
+<!-- MAP -->
+<h2>Map View</h2>
+<div id="map"></div>
+
+<div class="chat-layout">
+    <div class="chat-panel">
+        <h3 id="chatTitle">In-App Chat</h3>
+        <p id="chatSubtitle">Open a house conversation to chat with the landlord here.</p>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-form">
+            <textarea id="chatInput" placeholder="Write a message to the landlord..." disabled></textarea>
+            <button id="sendChatButton" type="button" disabled>Send</button>
+        </div>
+    </div>
+</div>
+
+<div class="actions">
+    <button type="button" class="button-with-badge" onclick="location.href='tenant-chats.html'" id="messagesBtn">
+        Messages
+        <span id="tenantInboxBadge" class="count-badge" style="display:none;">0</span>
+    </button>
+    <button type="button" class="button-with-badge" onclick="toggleNotifications()" id="notificationsBtn">
+        🔔 Notifications
+        <span id="tenantNotifBadge" class="count-badge" style="display:none;">0</span>
+    </button>
+    <button type="button" onclick="location.href='favorites.html'">View Favorites</button>
+    <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="app.js"></script>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+const auth = RentoraApp.getAuth();
+const db = RentoraApp.getDB();
+const houses = [];
+const markers = [];
+const favoriteIds = new Set();
+let currentUserId = "";
+let currentUserEmail = "";
+let activeChatId = "";
+let activeChatHouseId = "";
+let activeChatHouseName = "";
+let activeLandlordId = "";
+let unsubscribeChatMessages = null;
+let unsubscribeTenantChatSummary = null;
+let unsubscribeTenantNotifications = null;
+let tenantNotifications = [];
+let tenantUnreadNotifs = 0;
+const activeFilters = {
+    location: "",
+    maxPrice: 0,
+    type: ""
+};
+
+// INIT MAP (Nairobi)
+const map = L.map('map').setView([-1.286389, 36.817223], 12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+// Protect page
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+
+    currentUserId = user.uid;
+    currentUserEmail = user.email || "";
+    loadFavorites(user.uid);
+    loadTenantChatSummary(user.uid);
+    loadTenantNotifications(currentUserId);
+});
+
+// Load houses + markers
+db.collection("houses").onSnapshot(snapshot => {
+    houses.length = 0;
+
+    snapshot.forEach(doc => {
+        houses.push({
+            id: doc.id,
+            ...doc.data()
+        });
+    });
+
+    applyFilters();
+});
+
+function createTextElement(tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+
+    if (className) {
+        element.className = className;
+    }
+
+    return element;
+}
+
+function clearMarkers() {
+    markers.forEach(marker => map.removeLayer(marker));
+    markers.length = 0;
+}
+
+function addMarker(house) {
+    if (typeof house.lat !== "number" || typeof house.lng !== "number") {
+        return;
+    }
+
+    const popup = document.createElement("div");
+    popup.appendChild(createTextElement("strong", house.name || "Unnamed house"));
+    popup.appendChild(document.createElement("br"));
+    popup.appendChild(document.createTextNode(house.location || "Unknown location"));
+    popup.appendChild(document.createElement("br"));
+    popup.appendChild(document.createTextNode(`KES ${house.price || 0}`));
+
+    const marker = L.marker([house.lat, house.lng]).addTo(map).bindPopup(popup);
+    markers.push(marker);
+}
+
+// Render card
+function renderHouse(house) {
+    const container = document.getElementById("houses");
+    const card = document.createElement("div");
+    card.className = "card";
+    const isSaved = favoriteIds.has(house.id);
+
+    const imagesArr = (Array.isArray(house.images) && house.images.length) ? house.images.slice() : (house.image ? [house.image] : []);
+    const image = document.createElement("img");
+    image.src = imagesArr[0] || "https://via.placeholder.com/400x180?text=No+Image";
+    image.alt = house.name || "House image";
+
+    const cardBody = document.createElement("div");
+    cardBody.className = "card-body";
+    const favoriteBadge = createTextElement(
+        "div",
+        isSaved ? "♥ Saved to favorites" : "♡ Not saved yet",
+        `favorite-badge${isSaved ? " is-saved" : ""}`
+    );
+    favoriteBadge.addEventListener("click", () => toggleFavorite(house.id));
+    cardBody.appendChild(favoriteBadge);
+    cardBody.appendChild(createTextElement("h3", house.name || "Unnamed house"));
+    cardBody.appendChild(createTextElement("p", house.location || "Unknown location"));
+    cardBody.appendChild(createTextElement("p", house.type || "Unspecified type"));
+    
+    // New property details
+    const detailsDiv = document.createElement("div");
+    detailsDiv.style.fontSize = "13px";
+    detailsDiv.style.opacity = "0.9";
+    detailsDiv.innerHTML = `${house.bedrooms || 1}BR / ${house.bathrooms || 1}BA ${house.sizeSqft ? `• ${house.sizeSqft} sqft` : ''}`;
+    cardBody.appendChild(detailsDiv);
+    
+    if (house.description) {
+        const descP = document.createElement("p");
+        descP.textContent = house.description.substring(0, 100) + (house.description.length > 100 ? "..." : "");
+        descP.style.fontSize = "13px";
+        descP.style.fontStyle = "italic";
+        cardBody.appendChild(descP);
+    }
+    
+    const featuresDiv = document.createElement("div");
+    featuresDiv.style.display = "flex";
+    featuresDiv.style.flexWrap = "wrap";
+    featuresDiv.style.gap = "4px";
+    featuresDiv.style.margin = "4px 0";
+    if (house.petsAllowed) featuresDiv.appendChild(createTextElement("span", "🐕", "availability-badge"));
+    if (house.furnished) featuresDiv.appendChild(createTextElement("span", "🛋️", "availability-badge"));
+    if (house.parking) featuresDiv.appendChild(createTextElement("span", "🚗", "availability-badge"));
+    if (featuresDiv.children.length) cardBody.appendChild(featuresDiv);
+    
+    cardBody.appendChild(
+        createTextElement(
+            "div",
+            `Availability: ${house.availability || "Vacant"}`,
+            `availability-badge ${normalizeValue(house.availability || "Vacant")}`
+        )
+    );
+    cardBody.appendChild(createTextElement("p", `KES ${house.price || 0}`, "price"));
+
+    // Thumbnails (if multiple images)
+    if (imagesArr.length) {
+        const thumbStrip = document.createElement('div');
+        thumbStrip.className = 'thumbnail-strip';
+
+        imagesArr.forEach((src, idx) => {
+            const t = document.createElement('img');
+            t.className = 'thumbnail';
+            t.src = src;
+            t.alt = `${house.name || 'House'} photo ${idx+1}`;
+            t.loading = 'lazy';
+            t.addEventListener('click', () => openLightbox(imagesArr, idx));
+            thumbStrip.appendChild(t);
+        });
+
+        cardBody.appendChild(thumbStrip);
+    }
+
+    // Average rating display
+    const avg = typeof house.averageRating === 'number' ? house.averageRating : 0;
+    const reviewCount = house.reviewCount || 0;
+    const ratingDisplay = document.createElement("div");
+    ratingDisplay.style.margin = "8px 0";
+    ratingDisplay.innerHTML = `<span class="rating-badge">${avg ? avg.toFixed(1) : '—'}</span> <span style="opacity:0.9">${reviewCount} review${reviewCount === 1 ? '' : 's'}</span>`;
+    cardBody.appendChild(ratingDisplay);
+
+    const saveButton = document.createElement("button");
+    saveButton.className = `save-button${isSaved ? " is-saved" : ""}`;
+    saveButton.textContent = isSaved ? "Remove Favorite" : "Save";
+    saveButton.addEventListener("click", () => toggleFavorite(house.id));
+
+    const chatButton = document.createElement("button");
+    chatButton.className = "chat-button";
+    chatButton.textContent = "Chat In App";
+    chatButton.disabled = !house.ownerId;
+    chatButton.addEventListener("click", () => openTenantChat(house));
+
+    const whatsappLink = document.createElement("a");
+    whatsappLink.href = "https://wa.me/254700000000";
+    whatsappLink.target = "_blank";
+    whatsappLink.rel = "noopener noreferrer";
+
+    const whatsappButton = document.createElement("button");
+    whatsappButton.textContent = "WhatsApp";
+    whatsappLink.appendChild(whatsappButton);
+
+    // Reviews button
+    const reviewsButton = document.createElement("button");
+    reviewsButton.textContent = "Reviews";
+    reviewsButton.addEventListener("click", () => openReviewsModal(house));
+    cardBody.appendChild(reviewsButton);
+
+    // Viewing request button
+    const viewingButton = document.createElement("button");
+    viewingButton.textContent = "Request Viewing";
+    viewingButton.style.background = "#28a745";
+    viewingButton.addEventListener("click", () => requestViewing(house));
+    cardBody.appendChild(viewingButton);
+
+    cardBody.appendChild(saveButton);
+    cardBody.appendChild(chatButton);
+    cardBody.appendChild(whatsappLink);
+    card.appendChild(image);
+    card.appendChild(cardBody);
+    container.appendChild(card);
+}
+
+function renderResults(results) {
+    const container = document.getElementById("houses");
+    container.innerHTML = "";
+    clearMarkers();
+
+    if (!results.length) {
+        const emptyState = document.createElement("p");
+        emptyState.textContent = "No houses match your search.";
+        emptyState.style.color = "white";
+        emptyState.style.textAlign = "center";
+        emptyState.style.gridColumn = "1 / -1";
+        container.appendChild(emptyState);
+        return;
+    }
+
+    results.forEach(house => {
+        renderHouse(house);
+        addMarker(house);
+    });
+}
+
+// Lightbox viewer
+function openLightbox(images, startIndex) {
+    if (!Array.isArray(images) || !images.length) return;
+    let index = startIndex || 0;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'lightbox-overlay';
+
+    const modal = document.createElement('div');
+    modal.className = 'lightbox-modal';
+
+    const img = document.createElement('img');
+    img.className = 'lightbox-img';
+    img.src = images[index];
+    modal.appendChild(img);
+
+    const prev = document.createElement('button');
+    prev.className = 'lightbox-control lightbox-prev';
+    prev.textContent = '<';
+    prev.addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + images.length) % images.length; img.src = images[index]; });
+
+    const next = document.createElement('button');
+    next.className = 'lightbox-control lightbox-next';
+    next.textContent = '>';
+    next.addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % images.length; img.src = images[index]; });
+
+    const close = document.createElement('button');
+    close.className = 'lightbox-close';
+    close.innerHTML = '&times;';
+    close.addEventListener('click', (e) => { e.stopPropagation(); closeLightbox(); });
+
+    modal.appendChild(prev);
+    modal.appendChild(next);
+    modal.appendChild(close);
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    function onKey(e) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') { index = (index + 1) % images.length; img.src = images[index]; }
+        if (e.key === 'ArrowLeft') { index = (index - 1 + images.length) % images.length; img.src = images[index]; }
+    }
+
+    overlay.addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', onKey);
+
+    function closeLightbox() {
+        document.removeEventListener('keydown', onKey);
+        overlay.remove();
+    }
+}
+
+function normalizeValue(value) {
+    return String(value || "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function loadFavorites(userId) {
+    db.collection("users")
+      .doc(userId)
+      .collection("favorites")
+      .onSnapshot(snapshot => {
+          favoriteIds.clear();
+          snapshot.forEach(doc => favoriteIds.add(doc.id));
+          applyFilters();
+      }, error => {
+          console.error("Error loading favorites:", error);
+      });
+}
+
+function formatChatTime(timestamp) {
+    if (!timestamp || !timestamp.toDate) {
+        return "Sending...";
+    }
+
+    return timestamp.toDate().toLocaleString();
+}
+
+function setChatComposerEnabled(enabled) {
+    document.getElementById("chatInput").disabled = !enabled;
+    document.getElementById("sendChatButton").disabled = !enabled;
+}
+
+function updateTenantInboxBadge(count) {
+    const badge = document.getElementById("tenantInboxBadge");
+
+    if (!count) {
+        badge.style.display = "none";
+        badge.textContent = "0";
+        return;
+    }
+
+    badge.style.display = "inline-flex";
+    badge.textContent = String(count);
+}
+
+function renderChatMessages(messages) {
+    const container = document.getElementById("chatMessages");
+    container.innerHTML = "";
+
+    if (!messages.length) {
+        const emptyState = document.createElement("p");
+        emptyState.textContent = "No messages yet. Start the conversation.";
+        container.appendChild(emptyState);
+        return;
+    }
+
+    messages.forEach(message => {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `chat-message${message.senderId === currentUserId ? " mine" : ""}`;
+        messageDiv.textContent = message.text || "";
+
+        const meta = document.createElement("span");
+        meta.className = "chat-message-meta";
+        meta.textContent = `${message.senderRole || "user"} • ${formatChatTime(message.createdAt)}`;
+        messageDiv.appendChild(meta);
+        container.appendChild(messageDiv);
+    });
+
+    container.scrollTop = container.scrollHeight;
+}
+
+function subscribeToChat(chatId) {
+    if (unsubscribeChatMessages) {
+        unsubscribeChatMessages();
+    }
+
+    unsubscribeChatMessages = db.collection("chats")
+        .doc(chatId)
+        .collection("messages")
+        .orderBy("createdAt", "asc")
+        .onSnapshot(snapshot => {
+            const messages = snapshot.docs.map(doc => doc.data());
+            renderChatMessages(messages);
+            db.collection("chats").doc(chatId).set({
+                tenantLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(() => {});
+        }, error => {
+            console.error("Error loading chat messages:", error);
+        });
+}
+
+function buildTenantChatId(houseId, tenantId) {
+    return `chat_${houseId}_${tenantId}`;
+}
+
+function openTenantChat(house) {
+    if (!house.ownerId) {
+        alert("This listing does not have a landlord assigned for chat yet.");
+        return;
+    }
+
+    if (!currentUserId) {
+        alert("Please log in first.");
+        return;
+    }
+
+    activeChatId = buildTenantChatId(house.id, currentUserId);
+    activeChatHouseId = house.id;
+    activeChatHouseName = house.name || "this house";
+    activeLandlordId = house.ownerId;
+
+    db.collection("chats")
+      .doc(activeChatId)
+      .set({
+          houseId: house.id,
+          houseName: house.name || "Unnamed house",
+          tenantId: currentUserId,
+          tenantEmail: currentUserEmail,
+          landlordId: house.ownerId,
+          participants: [currentUserId, house.ownerId],
+          lastMessage: "",
+          lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+          tenantLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true })
+      .then(() => {
+          document.getElementById("chatTitle").textContent = `Chat About ${activeChatHouseName}`;
+          document.getElementById("chatSubtitle").textContent = "Send a message directly to the landlord from here.";
+          setChatComposerEnabled(true);
+          subscribeToChat(activeChatId);
+      })
+      .catch(error => {
+          console.error("Error opening chat:", error);
+          alert("Could not open chat right now.");
+      });
+}
+
+function sendChatMessage() {
+    const input = document.getElementById("chatInput");
+    const text = input.value.trim();
+
+    if (!activeChatId || !text) {
+        return;
+    }
+
+    db.collection("chats")
+      .doc(activeChatId)
+      .collection("messages")
+      .add({
+          text,
+          senderId: currentUserId,
+          senderRole: "tenant",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      })
+      .then(() => {
+          return db.collection("chats").doc(activeChatId).set({
+              lastMessage: text,
+              lastMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+              houseName: activeChatHouseName,
+              houseId: activeChatHouseId,
+              landlordId: activeLandlordId,
+              tenantId: currentUserId,
+              tenantEmail: currentUserEmail,
+              lastSenderId: currentUserId,
+              lastSenderRole: "tenant",
+              tenantLastReadAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+      })
+      .then(() => {
+          input.value = "";
+      })
+      .catch(error => {
+          console.error("Error sending message:", error);
+          alert("Could not send your message.");
+      });
+}
+
+function loadTenantNotifications(userId) {
+    if (unsubscribeTenantNotifications) unsubscribeTenantNotifications();
+
+    unsubscribeTenantNotifications = db.collection("notifications")
+        .where("userId", "==", userId)
+        .orderBy("createdAt", "desc")
+        .limit(50)
+        .onSnapshot(snapshot => {
+            tenantNotifications = snapshot.docs.map(doc => doc.data());
+            tenantUnreadNotifs = tenantNotifications.filter(n => !n.readAt).length;
+            updateTenantNotifBadge(tenantUnreadNotifs);
+        });
+}
+
+function updateTenantNotifBadge(count) {
+    const badge = document.getElementById("tenantNotifBadge");
+    if (!count) {
+        badge.style.display = "none";
+        return;
+    }
+    badge.style.display = "inline-flex";
+    badge.textContent = count;
+}
+
+function toggleNotifications() {
+    const overlay = document.createElement("div");
+    overlay.className = "reviews-modal-overlay"; // Reuse style
+    overlay.id = "notifOverlay";
+
+    const modal = document.createElement("div");
+    modal.className = "reviews-modal";
+    modal.innerHTML = "<h3>Notifications</h3><div id='notifList' class='reviews-list'></div>";
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    renderTenantNotifications();
+    overlay.onclick = () => overlay.remove();
+
+    // Mark as read
+    tenantNotifications.forEach(notif => {
+        if (!notif.readAt) {
+            db.collection("notifications").doc(notif.id).update({
+                readAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+    });
+    tenantUnreadNotifs = 0;
+    updateTenantNotifBadge(0);
+}
+
+function renderTenantNotifications() {
+    const container = document.getElementById("notifList");
+    container.innerHTML = "";
+
+    if (!tenantNotifications.length) {
+        container.innerHTML = "<p>No notifications</p>";
+        return;
+    }
+
+    tenantNotifications.forEach(notif => {
+        const item = document.createElement("div");
+        item.className = "review-item";
+        item.innerHTML = `
+            <strong style="color: #007bff;">${notif.title}</strong>
+            <p>${notif.message}</p>
+            <div class="review-meta">${new Date(notif.createdAt?.toMillis() || 0).toLocaleString()}</div>
+        `;
+        container.appendChild(item);
+    });
+}
+
+function loadTenantChatSummary(userId) {
+    if (unsubscribeTenantChatSummary) {
+        unsubscribeTenantChatSummary();
+    }
+
+    unsubscribeTenantChatSummary = db.collection("chats")
+        .where("tenantId", "==", userId)
+        .onSnapshot(snapshot => {
+            let unreadCount = 0;
+
+            snapshot.forEach(doc => {
+                const chat = doc.data();
+                const lastMessageAt = chat.lastMessageAt;
+                const tenantLastReadAt = chat.tenantLastReadAt;
+                const fromLandlord = chat.lastSenderRole === "landlord";
+
+                if (
+                    fromLandlord &&
+                    lastMessageAt &&
+                    (!tenantLastReadAt || lastMessageAt.toMillis() > tenantLastReadAt.toMillis())
+                ) {
+                    unreadCount += 1;
+                }
+            });
+
+            updateTenantInboxBadge(unreadCount);
+        }, error => {
+            console.error("Error loading tenant inbox summary:", error);
+        });
+}
+
+function applyFilters() {
+    const filtered = houses.filter(house => {
+        const houseLocation = normalizeValue(house.location);
+        const houseType = normalizeValue(house.type);
+
+        return (
+            (!activeFilters.location || houseLocation.includes(activeFilters.location)) &&
+            (!activeFilters.maxPrice || Number(house.price) <= activeFilters.maxPrice) &&
+            (!activeFilters.type || houseType === activeFilters.type)
+        );
+    });
+
+    renderResults(filtered);
+}
+
+// Search
+function searchHouses() {
+    activeFilters.location = normalizeValue(document.getElementById("searchLocation").value);
+    activeFilters.maxPrice = Number(document.getElementById("maxPrice").value);
+    activeFilters.type = normalizeValue(document.getElementById("searchType").value);
+
+    applyFilters();
+}
+
+document.getElementById("searchButton").addEventListener("click", searchHouses);
+window.searchHouses = searchHouses;
+document.getElementById("sendChatButton").addEventListener("click", sendChatMessage);
+document.getElementById("chatInput").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendChatMessage();
+    }
+});
+
+// Save
+function saveHouse(id) {
+    const user = auth.currentUser;
+    if (!user) {
+        alert("Please log in first.");
+        return;
+    }
+    if (favoriteIds.has(id)) {
+        alert("This house is already in your favorites.");
+        return;
+    }
+    db.collection("users")
+      .doc(user.uid)
+      .collection("favorites")
+      .doc(id)
+      .set({ saved: true })
+      .then(() => alert("Saved!"))
+      .catch(error => {
+          console.error("Error saving favorite:", error);
+          alert("Could not save this house.");
+      });
+}
+
+function removeFavorite(id) {
+    const user = auth.currentUser;
+    if (!user) {
+        alert("Please log in first.");
+        return;
+    }
+    db.collection("users")
+      .doc(user.uid)
+      .collection("favorites")
+      .doc(id)
+      .delete()
+      .then(() => alert("Removed from favorites."))
+      .catch(error => {
+          console.error("Error removing favorite:", error);
+          alert("Could not remove this favorite.");
+      });
+}
+
+function toggleFavorite(id) {
+    if (favoriteIds.has(id)) {
+        removeFavorite(id);
+        return;
+    }
+
+    saveHouse(id);
+}
+
+function requestViewing(house) {
+    if (!currentUserId) {
+        alert("Please log in first.");
+        return;
+    }
+
+    const preferredDate = prompt("Preferred viewing date (YYYY-MM-DD):");
+    if (!preferredDate) return;
+
+    const preferredTime = prompt("Preferred time (e.g., 10:00 AM):") || "Flexible";
+    const note = prompt("Any notes?") || "";
+
+    // Validate date format roughly
+    if (!/^(?:(?:19|20)\d{2})-(?:(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))$/.test(preferredDate)) {
+        alert("Please use valid YYYY-MM-DD format for date.");
+        return;
+    }
+
+    db.collection("viewings").add({
+        houseId: house.id,
+        houseName: house.name,
+        tenantId: currentUserId,
+        tenantEmail: currentUserEmail,
+        landlordId: house.ownerId,
+        status: "pending",
+        preferredDate,
+        preferredTime,
+        note,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => {
+        alert("Viewing request sent! Landlord will respond soon.");
+    }).catch(err => {
+        console.error("Request failed:", err);
+        alert("Could not send request.");
+    });
+}
+
+// Cleanup
+window.addEventListener('beforeunload', () => {
+  if (unsubscribeChatMessages) unsubscribeChatMessages();
+  if (unsubscribeTenantChatSummary) unsubscribeTenantChatSummary();
+  if (unsubscribeTenantNotifications) unsubscribeTenantNotifications();
+});
+
+// Logout
+function logout() {
+    auth.signOut().then(() => location.href = "index.html");
+}
+
+</script>
+
+</body>
+</html>
