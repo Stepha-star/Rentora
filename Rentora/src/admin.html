@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Rentora</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f7f6; color: #333; }
+        .sidebar { width: 250px; height: 100vh; background: #1e293b; color: white; position: fixed; padding: 20px; box-sizing: border-box; }
+        .sidebar h2 { color: #fbbf24; }
+        .main-content { margin-left: 250px; padding: 30px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #fff; padding: 20px; border-radius: 12px; border-left: 5px solid #007bff; text-align: center; }
+        .stat-card.landlords { border-left-color: #10b981; }
+        .stat-card.admin { border-left-color: #fbbf24; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        th { background: #f8fafc; color: #64748b; font-size: 13px; text-transform: uppercase; }
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+        .badge.tenant { background: #dbeafe; color: #1e40af; }
+        .badge.landlord { background: #dcfce7; color: #166534; }
+        .badge.admin { background: #fef3c7; color: #92400e; }
+        .action-btn { padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .verify-btn { background: #10b981; color: white; }
+        .delete-btn { background: #ef4444; color: white; }
+        .logout-btn { background: #ef4444; color: white; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>Rentora Admin</h2>
+    <p id="adminEmail" style="opacity: 0.7; font-size: 14px;"></p>
+    <hr style="opacity: 0.1; margin: 20px 0;">
+    <nav>
+        <p style="cursor: pointer;" onclick="showSection('users')">👥 User Management</p>
+        <p style="cursor: pointer;" onclick="showSection('listings')">🏠 Listing Oversight</p>
+        <p style="cursor: pointer;" onclick="showSection('verifications')">🛡️ Verifications</p>
+    </nav>
+    <button class="action-btn logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<div class="main-content">
+    <h1 id="sectionTitle">User Management</h1>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p>Total Tenants</p>
+            <h2 id="totalTenants">0</h2>
+        </div>
+        <div class="stat-card landlords">
+            <p>Total Landlords</p>
+            <h2 id="totalLandlords">0</h2>
+        </div>
+        <div class="stat-card admin">
+            <p>Verification Requests</p>
+            <h2 id="totalRequests">0</h2>
+        </div>
+    </div>
+
+    <div id="usersSection" class="card">
+        <h3>System Users</h3>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Premium</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="listingsSection" class="card" style="display: none;">
+        <h3>All Property Listings</h3>
+        <table id="listingsTable">
+            <thead>
+                <tr>
+                    <th>House Name</th>
+                    <th>Landlord</th>
+                    <th>Featured</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="app.js"></script>
+
+<script>
+    const auth = RentoraApp.getAuth();
+    const db = RentoraApp.getDB();
+
+    auth.onAuthStateChanged(user => {
+        if (!user) {
+            location.href = "index.html";
+            return;
+        }
+
+        db.collection("users").doc(user.uid).get().then(doc => {
+            const data = doc.data();
+            if (!data || data.role !== 'admin') {
+                alert("Unauthorized Access. Redirecting...");
+                location.href = "index.html";
+            } else {
+                document.getElementById("adminEmail").textContent = user.email;
+                loadAdminData();
+            }
+        });
+    });
+
+    function showSection(section) {
+        document.getElementById("usersSection").style.display = section === 'users' ? 'block' : 'none';
+        document.getElementById("listingsSection").style.display = section === 'listings' ? 'block' : 'none';
+        document.getElementById("sectionTitle").textContent = section.charAt(0).toUpperCase() + section.slice(1) + " Management";
+    }
+
+    function loadAdminData() {
+        // Load Users
+        db.collection("users").onSnapshot(snapshot => {
+            const tbody = document.querySelector("#usersTable tbody");
+            tbody.innerHTML = "";
+            let tenants = 0, landlords = 0;
+
+            snapshot.forEach(doc => {
+                const user = doc.data();
+                if (user.role === 'tenant') tenants++;
+                if (user.role === 'landlord') landlords++;
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${user.email}</td>
+                    <td><span class="badge ${user.role}">${user.role}</span></td>
+                    <td>${user.isPremium ? '✅' : '❌'}</td>
+                    <td>
+                        <button class="action-btn verify-btn" onclick="togglePremium('${doc.id}', ${user.isPremium})">
+                            ${user.isPremium ? 'Downgrade' : 'Make Premium'}
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("totalTenants").textContent = tenants;
+            document.getElementById("totalLandlords").textContent = landlords;
+        });
+
+        // Load Listings
+        db.collection("houses").onSnapshot(snapshot => {
+            const tbody = document.querySelector("#listingsTable tbody");
+            tbody.innerHTML = "";
+
+            snapshot.forEach(doc => {
+                const house = doc.data();
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${house.name}</td>
+                    <td>${house.landlordEmail}</td>
+                    <td>${house.isFeatured ? '🌟' : 'Standard'}</td>
+                    <td>
+                        <button class="action-btn delete-btn" onclick="deleteListing('${doc.id}')">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+    }
+
+    function togglePremium(uid, currentStatus) {
+        db.collection("users").doc(uid).update({ isPremium: !currentStatus })
+            .then(() => alert("User status updated!"))
+            .catch(err => alert(err.message));
+    }
+
+    function deleteListing(id) {
+        if(confirm("Admin: Permanently delete this listing?")) {
+            db.collection("houses").doc(id).delete();
+        }
+    }
+
+    function logout() {
+        auth.signOut().then(() => location.href = "index.html");
+    }
+</script>
+
+</body>
+</html>
